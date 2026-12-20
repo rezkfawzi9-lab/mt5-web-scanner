@@ -18,7 +18,7 @@ SYMBOLS = {
 LIVE_MARKET = []
 SIGNAL_HISTORY = []
 RECORDED_KEYS = set()
-LAST_UPDATE = "Initializing..."
+LAST_UPDATE = "Connecting..."
 
 HTML_TEMPLATE = """
 <!DOCTYPE html>
@@ -49,9 +49,9 @@ HTML_TEMPLATE = """
 </head>
 <body>
     <div class="top-bar">
-        <h1>⚡ Real-Time Liquidity & Order Flow Scanner</h1>
+        <h1>Real-Time Liquidity & Order Flow Scanner</h1>
         <div style="display:flex; gap:10px; align-items:center;">
-            <button class="sound-btn" onclick="enableAudio()" id="audio-btn">🔔 Enable Sound Alert</button>
+            <button class="sound-btn" onclick="enableAudio()" id="audio-btn">Enable Sound Alert</button>
             <div class="live-badge"><span class="dot"></span> <span id="status-txt">LIVE STREAM</span></div>
         </div>
     </div>
@@ -99,7 +99,7 @@ HTML_TEMPLATE = """
 
         function enableAudio() {
             audioAllowed = true;
-            document.getElementById('audio-btn').innerText = '🔊 Sound Active';
+            document.getElementById('audio-btn').innerText = 'Sound Active';
             document.getElementById('audio-btn').style.color = '#0ecb81';
         }
 
@@ -190,7 +190,6 @@ def analyze_ticker(name, ticker):
     df['macd'] = ema12 - ema26
     df['macd_signal'] = df['macd'].ewm(span=9, adjust=False).mean()
     df['macd_hist'] = df['macd'] - df['macd_signal']
-
     df['vol_avg'] = df['Volume'].rolling(window=20).mean()
 
     live = df.iloc[-1]
