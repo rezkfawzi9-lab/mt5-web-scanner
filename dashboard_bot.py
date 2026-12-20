@@ -231,3 +231,57 @@ def analyze_ticker(name, ticker):
             SIGNAL_HISTORY.insert(0, {
                 "time": datetime.now(timezone.utc).strftime("%H:%M:%S"),
                 "symbol": name,
+                "signal": signal,
+                "price": live_price,
+                "flow": flow_text,
+                "rsi": rsi_val
+            })
+            if len(SIGNAL_HISTORY) > 20:
+                SIGNAL_HISTORY.pop()
+
+    return {
+        "name": name,
+        "price": live_price,
+        "trend": "Uptrend" if uptrend else "Downtrend",
+        "trend_cls": "bull" if uptrend else "bear",
+        "flow": flow_text,
+        "liquidity": liq_text,
+        "rsi": rsi_val,
+        "macd_txt": "Strong Bull" if macd_bull else ("Strong Bear" if macd_bear else "Weak/Flat"),
+        "macd_cls": "bull" if macd_bull else ("bear" if macd_bear else ""),
+        "signal": signal
+    }
+
+def background_worker():
+    global LIVE_MARKET, LAST_UPDATE
+    while True:
+        batch = []
+        for name, ticker in SYMBOLS.items():
+            try:
+                res = analyze_ticker(name, ticker)
+                if res:
+                    batch.append(res)
+            except Exception:
+                pass
+        if batch:
+            LIVE_MARKET = batch
+            LAST_UPDATE = datetime.now(timezone.utc).strftime("%H:%M:%S")
+        time.sleep(3)
+
+threading.Thread(target=background_worker, daemon=True).start()
+
+@app.route("/")
+def index():
+    return render_template_string(HTML_TEMPLATE)
+
+@app.route("/api/live")
+def api_live():
+    return jsonify({
+        "updated": LAST_UPDATE,
+        "market": LIVE_MARKET,
+        "history": SIGNAL_HISTORY
+    })
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port)
