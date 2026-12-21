@@ -6,11 +6,11 @@ import pandas as pd
 
 app = Flask(__name__)
 SYMBOLS = {
-    "XAUUSD (Gold)": "GC=F",
-    "Brent Oil": "BZ=F",
-    "EURUSD": "EURUSD=X",
-    "GBPUSD": "GBPUSD=X",
-    "BTCUSD": "BTC-USD"
+    "XAUUSD (Gold)": ["GC=F", "XAUUSD=X", "GLD"],
+    "Brent Oil": ["BZ=F"],
+    "EURUSD": ["EURUSD=X"],
+    "GBPUSD": ["GBPUSD=X"],
+    "BTCUSD": ["BTC-USD"]
 }
 HISTORY = []
 SEEN = set()
@@ -48,13 +48,27 @@ document.getElementById('mb').innerHTML=r.data.map(x=>`<tr><td><b>${x.name}</b><
 if(r.hist.length>0){if(r.hist.length>cnt)beep();cnt=r.hist.length;document.getElementById('hb').innerHTML=r.hist.map(x=>`<tr><td>${x.t}</td><td><b>${x.s}</b></td><td><span class="${x.sig}">${x.sig}</span></td><td>${x.p}</td><td>${x.f}</td><td>${x.r}</td></tr>`).join('')}}catch(e){}},4000);
 </script></body></html>"""
 
+def fetch_df(tk_list):
+    for tk in tk_list:
+        try:
+            df = yf.download(tk, period="5d", interval="5m", progress=False)
+            if df is not None and len(df) >= 25:
+                if isinstance(df.columns, pd.MultiIndex):
+                    df.columns = df.columns.get_level_values(0)
+                return df, tk
+        except Exception:
+            pass
+    return None, tk_list[0]
+
 def scan():
     out = []
-    for name, tk in SYMBOLS.items():
+    for name, tk_list in SYMBOLS.items():
         try:
-            df = yf.download(tk, period="2d", interval="5m", progress=False)
-            if df is None or len(df) < 30: continue
-            if isinstance(df.columns, pd.MultiIndex): df.columns = df.columns.get_level_values(0)
+            df, used_tk = fetch_df(tk_list)
+            if df is None:
+                out.append({"name": name, "price": "Unavailable", "trend": "-", "tc": "", "flow": "-", "liq": "-", "rsi": "-", "macd": "-", "mc": "", "sig": "WAIT"})
+                continue
+
             df['ema'] = df['Close'].ewm(span=20, adjust=False).mean()
             d = df['Close'].diff()
             rs = d.where(d > 0, 0).rolling(14).mean() / (-d.where(d < 0, 0)).rolling(14).mean()
@@ -77,7 +91,7 @@ def scan():
             ms = c['macd'] < c['msig']
 
             sig = "BUY" if (up and (sw_l or hliq) and bp >= 0.62 and 40 <= c['rsi'] <= 68 and mb) else ("SELL" if (not up and (sw_h or hliq) and sp >= 0.62 and 32 <= c['rsi'] <= 62 and ms) else "WAIT")
-            dec = 5 if "USD" in tk and "BTC" not in tk else 2
+            dec = 5 if "USD" in used_tk and "XAU" not in used_tk and "BTC" not in used_tk else 2
             pr, rv = round(float(c['Close']), dec), round(float(c['rsi']), 2)
             fl = f"Buy {int(bp*100)}%" if bp >= 0.5 else f"Sell {int(sp*100)}%"
             lq = "Sweep" if (sw_l or sw_h) else (f"Vol {vr}x" if vr > 1.15 else "Normal")
@@ -89,7 +103,7 @@ def scan():
 
             out.append({"name": name, "price": pr, "trend": "Above" if up else "Below", "tc": "bull" if up else "bear", "flow": fl, "liq": lq, "rsi": rv, "macd": "Bull" if mb else "Bear", "mc": "bull" if mb else "bear", "sig": sig})
         except Exception:
-            out.append({"name": name, "price": "Loading...", "trend": "-", "tc": "", "flow": "-", "liq": "-", "rsi": "-", "macd": "-", "mc": "", "sig": "WAIT"})
+            out.append({"name": name, "price": "Error", "trend": "-", "tc": "", "flow": "-", "liq": "-", "rsi": "-", "macd": "-", "mc": "", "sig": "WAIT"})
     return out
 
 @app.route("/")
