@@ -6,7 +6,7 @@ import pandas as pd
 
 app = Flask(__name__)
 SYMBOLS = {
-    "XAUUSD (Gold)": "XAUUSD=X",
+    "XAUUSD (Gold)": "GC=F",
     "Brent Oil": "BZ=F",
     "EURUSD": "EURUSD=X",
     "GBPUSD": "GBPUSD=X",
@@ -63,7 +63,7 @@ def scan():
             df['msig'] = df['macd'].ewm(span=5, adjust=False).mean()
             df['vavg'] = df['Volume'].rolling(15).mean()
 
-            c, p = df.iloc[-1], df.iloc[-2]
+            c = df.iloc[-1]
             rng = c['High'] - c['Low']
             bp = (c['Close'] - c['Low']) / rng if rng > 0 else 0.5
             sp = (c['High'] - c['Close']) / rng if rng > 0 else 0.5
@@ -73,11 +73,11 @@ def scan():
             sw_h = c['High'] > df['High'].iloc[-8:-1].max() and c['Close'] < df['High'].iloc[-8:-1].max()
 
             up = c['Close'] > c['ema']
-            mb = c['macd'] > c['msig'] and (c['macd'] - c['msig']) >= (p['macd'] - p['msig'])
-            ms = c['macd'] < c['msig'] and (c['macd'] - c['msig']) <= (p['macd'] - p['msig'])
+            mb = c['macd'] > c['msig']
+            ms = c['macd'] < c['msig']
 
-            sig = "BUY" if (up and (sw_l or hliq) and bp >= 0.65 and 40 <= c['rsi'] <= 68 and mb) else ("SELL" if (not up and (sw_h or hliq) and sp >= 0.65 and 32 <= c['rsi'] <= 60 and ms) else "WAIT")
-            dec = 5 if "USD" in tk and "XAU" not in tk and "BTC" not in tk else 2
+            sig = "BUY" if (up and (sw_l or hliq) and bp >= 0.62 and 40 <= c['rsi'] <= 68 and mb) else ("SELL" if (not up and (sw_h or hliq) and sp >= 0.62 and 32 <= c['rsi'] <= 62 and ms) else "WAIT")
+            dec = 5 if "USD" in tk and "BTC" not in tk else 2
             pr, rv = round(float(c['Close']), dec), round(float(c['rsi']), 2)
             fl = f"Buy {int(bp*100)}%" if bp >= 0.5 else f"Sell {int(sp*100)}%"
             lq = "Sweep" if (sw_l or sw_h) else (f"Vol {vr}x" if vr > 1.15 else "Normal")
@@ -87,7 +87,7 @@ def scan():
                 HISTORY.insert(0, {"t": datetime.now(timezone.utc).strftime("%H:%M:%S"), "s": name, "sig": sig, "p": pr, "f": fl, "r": rv})
                 if len(HISTORY) > 20: HISTORY.pop()
 
-            out.append({"name": name, "price": pr, "trend": "Above" if up else "Below", "tc": "bull" if up else "bear", "flow": fl, "liq": lq, "rsi": rv, "macd": "Bull" if mb else ("Bear" if ms else "Flat"), "mc": "bull" if mb else ("bear" if ms else ""), "sig": sig})
+            out.append({"name": name, "price": pr, "trend": "Above" if up else "Below", "tc": "bull" if up else "bear", "flow": fl, "liq": lq, "rsi": rv, "macd": "Bull" if mb else "Bear", "mc": "bull" if mb else "bear", "sig": sig})
         except Exception:
             out.append({"name": name, "price": "Loading...", "trend": "-", "tc": "", "flow": "-", "liq": "-", "rsi": "-", "macd": "-", "mc": "", "sig": "WAIT"})
     return out
