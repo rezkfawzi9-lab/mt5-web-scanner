@@ -8,6 +8,7 @@ app = Flask(__name__)
 SYMBOLS = {
     "XAUUSD (Gold)": "GC=F",
     "Brent Oil": "BZ=F",
+    "Apple (AAPL)": "AAPL",
     "EURUSD": "EURUSD=X",
     "GBPUSD": "GBPUSD=X",
     "BTCUSD": "BTC-USD"
