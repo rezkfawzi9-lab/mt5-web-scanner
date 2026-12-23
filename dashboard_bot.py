@@ -34,18 +34,42 @@ th{background:#0284c7;color:#fff}
 h2{text-align:center;color:#facc15;font-size:18px;margin-bottom:10px}
 </style></head><body>
 <div class="top"><div><h1>ICT Institutional 5M Scanner</h1><p class="sub" id="upd">Liquidity Sweep + MSS + FVG | Updated: {{now}} UTC</p></div>
-<button onclick="snd=true;this.innerText='Sound Active';this.style.color='#4ade80'" id="btn">Enable Sound</button></div>
+<button onclick="enableSound()" id="btn">Enable Sound (2 Rings)</button></div>
 <div class="wrap"><table><thead><tr><th>Asset</th><th>Live Price</th><th>Liquidity Sweep</th><th>Structure (MSS)</th><th>FVG Imbalance</th><th>ICT Signal</th></tr></thead>
 <tbody id="mb">{% for r in data %}<tr><td><b>{{r.name}}</b></td><td>{{r.price}}</td><td class="{{r.lc}}">{{r.liq}}</td><td class="{{r.mc}}">{{r.mss}}</td><td class="{{r.fc}}">{{r.fvg}}</td><td><span class="{{r.sig}}">{{r.sig}}</span></td></tr>{% endfor %}</tbody></table></div>
 <h2>Confirmed ICT Setups Log</h2>
 <div class="wrap"><table><thead><tr><th>Time (UTC)</th><th>Asset</th><th>Signal</th><th>Entry Price</th><th>Liquidity</th><th>FVG</th></tr></thead>
 <tbody id="hb">{% for h in hist %}<tr><td>{{h.t}}</td><td><b>{{h.s}}</b></td><td><span class="{{h.sig}}">{{h.sig}}</span></td><td>{{h.p}}</td><td>{{h.l}}</td><td>{{h.f}}</td></tr>{% else %}<tr><td colspan="6" style="color:#94a3b8">Waiting for ICT Liquidity Sweep + MSS + FVG...</td></tr>{% endfor %}</tbody></table></div>
 <script>
-let snd=false, cnt={{hist|length}};
-function beep(){if(!snd)return;try{let c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator();o.frequency.value=950;o.connect(c.destination);o.start();o.stop(c.currentTime+0.25)}catch(e){}}
+let snd=false, cnt={{hist|length}}, audioCtx=null;
+function playDoubleBeep(){
+    if(!snd)return;
+    try{
+        if(!audioCtx || audioCtx.state==='closed'){audioCtx=new(window.AudioContext||window.webkitAudioContext)();}
+        if(audioCtx.state==='suspended'){audioCtx.resume();}
+        [0, 0.28].forEach((delay, idx)=>{
+            let o=audioCtx.createOscillator(), g=audioCtx.createGain();
+            o.type='sine';
+            o.frequency.setValueAtTime(idx===0?880:1175, audioCtx.currentTime+delay);
+            g.gain.setValueAtTime(0.3, audioCtx.currentTime+delay);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+delay+0.22);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(audioCtx.currentTime+delay);
+            o.stop(audioCtx.currentTime+delay+0.23);
+        });
+    }catch(e){}
+}
+function enableSound(){
+    snd=true;
+    document.getElementById('btn').innerText='2-Ring Sound Active';
+    document.getElementById('btn').style.color='#4ade80';
+    playDoubleBeep();
+    if(navigator.wakeLock){navigator.wakeLock.request('screen').catch(()=>{});}
+}
+setInterval(()=>{if(snd && audioCtx && audioCtx.state==='suspended'){audioCtx.resume();}}, 30000);
 setInterval(async()=>{try{let r=await(await fetch('/api')).json();document.getElementById('upd').innerText='Liquidity Sweep + MSS + FVG | Updated: '+r.now+' UTC';
 document.getElementById('mb').innerHTML=r.data.map(x=>`<tr><td><b>${x.name}</b></td><td>${x.price}</td><td class="${x.lc}">${x.liq}</td><td class="${x.mc}">${x.mss}</td><td class="${x.fc}">${x.fvg}</td><td><span class="${x.sig}">${x.sig}</span></td></tr>`).join('');
-if(r.hist.length>0){if(r.hist.length>cnt)beep();cnt=r.hist.length;document.getElementById('hb').innerHTML=r.hist.map(x=>`<tr><td>${x.t}</td><td><b>${x.s}</b></td><td><span class="${x.sig}">${x.sig}</span></td><td>${x.p}</td><td>${x.l}</td><td>${x.f}</td></tr>`).join('')}}catch(e){}},4000);
+if(r.hist.length>0){if(r.hist.length>cnt)playDoubleBeep();cnt=r.hist.length;document.getElementById('hb').innerHTML=r.hist.map(x=>`<tr><td>${x.t}</td><td><b>${x.s}</b></td><td><span class="${x.sig}">${x.sig}</span></td><td>${x.p}</td><td>${x.l}</td><td>${x.f}</td></tr>`).join('')}}catch(e){}},4000);
 </script></body></html>"""
 
 def fetch_df(tk_list):
