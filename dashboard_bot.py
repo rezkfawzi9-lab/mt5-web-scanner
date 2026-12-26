@@ -29,19 +29,19 @@ th{background:#0284c7;color:#fff}
 .bull{color:#4ade80;font-weight:bold} .bear{color:#f87171;font-weight:bold}
 h2{text-align:center;color:#facc15;font-size:17px;margin-bottom:10px}
 </style></head><body>
-<div class="top"><div><h1>Reversal Sniper (5M & 15M)</h1><p class="sub" id="upd">Pivots | Order Block | Liquidity | Vol Delta | Candles | RSI Div | {{now}} UTC</p></div>
+<div class="top"><div><h1>Reversal Sniper (5M & 15M)</h1><p class="sub" id="upd">Pivots | OB | Liquidity | Vol Delta | Candles | RSI Div | {{now}} UTC</p></div>
 <button onclick="enableSound()" id="btn">Enable Sound</button></div>
-<div class="wrap"><table><thead><tr><th>Asset</th><th>TF</th><th>Price</th><th>Pivot Zone</th><th>Order Block</th><th>Liquidity</th><th>Vol Delta</th><th>Candle</th><th>RSI / Div</th><th>Signal</th></tr></thead>
+<div class="wrap"><table><thead><tr><th>Asset</th><th>TF</th><th>Price</th><th>Pivot</th><th>OB</th><th>Liquidity</th><th>Vol Delta</th><th>Candle</th><th>RSI / Div</th><th>Signal</th></tr></thead>
 <tbody id="mb">{% for r in data %}<tr><td><b>{{r.name}}</b></td><td><b>{{r.tf}}</b></td><td>{{r.price}}</td><td class="{{r.pc}}">{{r.piv}}</td><td class="{{r.oc}}">{{r.ob}}</td><td class="{{r.lc}}">{{r.liq}}</td><td>{{r.vd}}</td><td>{{r.cnd}}</td><td class="{{r.rc}}">{{r.rsi}}</td><td><span class="{{r.sig_cls}}">{{r.sig}}</span></td></tr>{% endfor %}</tbody></table></div>
 <h2>Reversal & Early Alert Log</h2>
-<div class="wrap"><table><thead><tr><th>Time (UTC)</th><th>Asset</th><th>TF</th><th>Alert Type</th><th>Price</th><th>Confluence Details</th></tr></thead>
+<div class="wrap"><table><thead><tr><th>Time (UTC)</th><th>Asset</th><th>TF</th><th>Alert</th><th>Price</th><th>Details</th></tr></thead>
 <tbody id="hb">{% for h in hist %}<tr><td>{{h.t}}</td><td><b>{{h.s}}</b></td><td>{{h.tf}}</td><td><span class="{{h.cls}}">{{h.sig}}</span></td><td>{{h.p}}</td><td>{{h.info}}</td></tr>{% else %}<tr><td colspan="6" style="color:#94a3b8">Scanning 5M & 15M reversal zones...</td></tr>{% endfor %}</tbody></table></div>
 <script>
 let snd=false, cnt={{hist|length}}, audioCtx=null;
 function playSingleBeep(){if(!snd)return;try{if(!audioCtx||audioCtx.state==='closed')audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.setValueAtTime(880,audioCtx.currentTime);g.gain.setValueAtTime(0.3,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.25);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+0.26)}catch(e){}}
 function enableSound(){snd=true;document.getElementById('btn').innerText='Sound Active';document.getElementById('btn').style.color='#4ade80';playSingleBeep();if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{})}
 setInterval(()=>{if(snd&&audioCtx&&audioCtx.state==='suspended')audioCtx.resume()},30000);
-setInterval(async()=>{try{let r=await(await fetch('/api')).json();document.getElementById('upd').innerText='Pivots | Order Block | Liquidity | Vol Delta | Candles | RSI Div | '+r.now+' UTC';
+setInterval(async()=>{try{let r=await(await fetch('/api')).json();document.getElementById('upd').innerText='Pivots | OB | Liquidity | Vol Delta | Candles | RSI Div | '+r.now+' UTC';
 document.getElementById('mb').innerHTML=r.data.map(x=>`<tr><td><b>${x.name}</b></td><td><b>${x.tf}</b></td><td>${x.price}</td><td class="${x.pc}">${x.piv}</td><td class="${x.oc}">${x.ob}</td><td class="${x.lc}">${x.liq}</td><td>${x.vd}</td><td>${x.cnd}</td><td class="${x.rc}">${x.rsi}</td><td><span class="${x.sig_cls}">${x.sig}</span></td></tr>`).join('');
 if(r.hist.length>0){if(r.hist.length>cnt)playSingleBeep();cnt=r.hist.length;document.getElementById('hb').innerHTML=r.hist.map(x=>`<tr><td>${x.t}</td><td><b>${x.s}</b></td><td>${x.tf}</td><td><span class="${x.cls}">${x.sig}</span></td><td>${x.p}</td><td>${x.info}</td></tr>`).join('')}}catch(e){}},5000);
 </script></body></html>"""
@@ -67,7 +67,6 @@ def scan():
                 if df is None:
                     out.append({"name": name, "tf": tf.upper(), "price": "-", "piv": "-", "pc": "", "ob": "-", "oc": "", "liq": "-", "lc": "", "vd": "-", "cnd": "-", "rsi": "-", "rc": "", "sig": "WAIT", "sig_cls": "WAIT"})
                     continue
-
                 d = df['Close'].diff()
                 rs = d.where(d > 0, 0).rolling(14).mean() / (-d.where(d < 0, 0)).rolling(14).mean()
                 df['rsi'] = 100 - (100 / (1 + rs))
@@ -75,15 +74,13 @@ def scan():
                 c, p = df.iloc[-1], df.iloc[-2]
                 dec = 5 if "USD" in used_tk and "XAU" not in used_tk and "BTC" not in used_tk else 2
                 pr = round(float(c['Close']), dec)
-
                 ph, pl, pc_val = df['High'].iloc[-25:-1].max(), df['Low'].iloc[-25:-1].min(), df['Close'].iloc[-2]
                 pp = (ph + pl + pc_val) / 3
                 r1, s1 = (2 * pp) - pl, (2 * pp) - ph
                 near_s1 = abs(pr - s1) <= (ph - pl) * 0.12 or pr <= s1
                 near_r1 = abs(pr - r1) <= (ph - pl) * 0.12 or pr >= r1
-                piv_txt = "At S1 Support" if near_s1 else ("At R1 Resist" if near_r1 else "Mid Zone")
+                piv_txt = "S1 Supp" if near_s1 else ("R1 Res" if near_r1 else "Mid")
                 piv_cls = "bull" if near_s1 else ("bear" if near_r1 else "")
-
                 bull_ob, bear_ob = False, False
                 for i in range(-12, -3):
                     bar, nxt = df.iloc[i], df.iloc[i+1]
@@ -93,35 +90,34 @@ def scan():
                         bear_ob = True
                 ob_txt = "Bull OB" if bull_ob else ("Bear OB" if bear_ob else "None")
                 ob_cls = "bull" if bull_ob else ("bear" if bear_ob else "")
-
                 sw_l = c['Low'] < df['Low'].iloc[-15:-1].min() and c['Close'] > df['Low'].iloc[-15:-1].min()
                 sw_h = c['High'] > df['High'].iloc[-15:-1].max() and c['Close'] < df['High'].iloc[-15:-1].max()
-                liq_txt = "SSL Swept" if sw_l else ("BSL Swept" if sw_h else "Normal")
+                liq_txt = "SSL" if sw_l else ("BSL" if sw_h else "Norm")
                 liq_cls = "bull" if sw_l else ("bear" if sw_h else "")
-
                 rng = c['High'] - c['Low']
                 bp = (c['Close'] - c['Low']) / rng if rng > 0 else 0.5
                 sp = (c['High'] - c['Close']) / rng if rng > 0 else 0.5
-                vol_delta = int((bp - sp) * 100)
+                vd = int((bp - sp) * 100)
                 vr = round(c['Volume'] / c['vavg'], 2) if c['vavg'] > 0 else 1.0
-                vd_txt = f"{'+' if vol_delta>0 else ''}{vol_delta}% ({vr}x)"
-
+                vd_txt = f"{'+' if vd>0 else ''}{vd}% ({vr}x)"
                 body = abs(c['Close'] - c['Open'])
-                bull_pin = (min(c['Open'], c['Close']) - c['Low']) > body * 1.8 and bp > 0.55
-                bear_pin = (c['High'] - max(c['Open'], c['Close'])) > body * 1.8 and sp > 0.55
-                bull_eng = c['Close'] > c['Open'] and p['Close'] < p['Open'] and c['Close'] >= p['Open']
-                bear_eng = c['Close'] < c['Open'] and p['Close'] > p['Open'] and c['Close'] <= p['Open']
-                cnd_txt = "Bull Pin/Eng" if (bull_pin or bull_eng) else ("Bear Pin/Eng" if (bear_pin or bear_eng) else "Neutral")
-
+                b_pin = (min(c['Open'], c['Close']) - c['Low']) > body * 1.8 and bp > 0.55
+                s_pin = (c['High'] - max(c['Open'], c['Close'])) > body * 1.8 and sp > 0.55
+                b_eng = c['Close'] > c['Open'] and p['Close'] < p['Open'] and c['Close'] >= p['Open']
+                s_eng = c['Close'] < c['Open'] and p['Close'] > p['Open'] and c['Close'] <= p['Open']
+                cnd_txt = "Bull Pin/Eng" if (b_pin or b_eng) else ("Bear Pin/Eng" if (s_pin or s_eng) else "Neut")
                 rv = round(float(c['rsi']), 1)
-                bull_div = c['Low'] < df['Low'].iloc[-10:-2].min() and rv > df['rsi'].iloc[-10:-2].min() and rv < 42
-                bear_div = c['High'] > df['High'].iloc[-10:-2].max() and rv < df['rsi'].iloc[-10:-2].max() and rv > 58
-                rsi_txt = f"{rv} (Bull Div)" if bull_div else (f"{rv} (Bear Div)" if bear_div else f"{rv}")
-                rsi_cls = "bull" if (bull_div or rv <= 32) else ("bear" if (bear_div or rv >= 68) else "")
-
-                buy_pts = sum([near_s1, bull_ob, sw_l, vol_delta >= 25, (bull_pin or bull_eng), (bull_div or rv <= 35)])
-                sell_pts = sum([near_r1, bear_ob, sw_h, vol_delta <= -25, (bear_pin or bear_eng), (bear_div or rv >= 65)])
+                b_div = c['Low'] < df['Low'].iloc[-10:-2].min() and rv > df['rsi'].iloc[-10:-2].min() and rv < 42
+                s_div = c['High'] > df['High'].iloc[-10:-2].max() and rv < df['rsi'].iloc[-10:-2].max() and rv > 58
+                rsi_txt = f"{rv} (B-Div)" if b_div else (f"{rv} (S-Div)" if s_div else f"{rv}")
+                rsi_cls = "bull" if (b_div or rv <= 32) else ("bear" if (s_div or rv >= 68) else "")
+                b_pts = sum([near_s1, bull_ob, sw_l, vd >= 25, (b_pin or b_eng), (b_div or rv <= 35)])
+                s_pts = sum([near_r1, bear_ob, sw_h, vd <= -25, (s_pin or s_eng), (s_div or rv >= 65)])
                 sig, sig_cls = "WAIT", "WAIT"
-                if buy_pts >= 4 and (bull_pin or bull_eng or vol_delta >= 30):
+                if b_pts >= 4 and (b_pin or b_eng or vd >= 30):
                     sig, sig_cls = "BUY", "BUY"
-                elif sell_pts >= 4 and (bear_pin or bear_eng or vol_delta <= -30):
+                elif s_pts >= 4 and (s_pin or s_eng or vd <= -30):
+                    sig, sig_cls = "SELL", "SELL"
+                elif b_pts == 3 and (near_s1 or bull_ob or sw_l or b_div):
+                    sig, sig_cls = "EARLY BUY", "EARLY_BUY"
+                elif s_pts == 3 and (near_r1 or bear_ob or sw_h or s_div):
