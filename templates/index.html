@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reversal Sniper (5M & 15M)</title>
+<style>
+body{font-family:Arial,sans-serif;background:#0f172a;color:#f8fafc;padding:15px;margin:0}
+.top{max-width:1250px;margin:0 auto 15px;display:flex;justify-content:space-between;align-items:center}
+h1{color:#38bdf8;margin:0;font-size:20px} .sub{color:#94a3b8;font-size:12px;margin:3px 0 0}
+button{background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:bold}
+.wrap{overflow-x:auto;max-width:1250px;margin:0 auto 20px;border-radius:8px}
+table{width:100%;border-collapse:collapse;background:#1e293b}
+th,td{padding:10px 7px;text-align:center;border-bottom:1px solid #334155;font-size:13px}
+th{background:#0284c7;color:#fff}
+.BUY{background:#16a34a;color:#fff;padding:4px 9px;border-radius:5px;font-weight:bold}
+.SELL{background:#dc2626;color:#fff;padding:4px 9px;border-radius:5px;font-weight:bold}
+.EARLY_BUY{background:#0d9488;color:#fff;padding:4px 8px;border-radius:5px;font-weight:bold;font-size:11px}
+.EARLY_SELL{background:#d97706;color:#fff;padding:4px 8px;border-radius:5px;font-weight:bold;font-size:11px}
+.WAIT{background:#475569;color:#e2e8f0;padding:4px 9px;border-radius:5px}
+.bull{color:#4ade80;font-weight:bold} .bear{color:#f87171;font-weight:bold}
+h2{text-align:center;color:#facc15;font-size:17px;margin-bottom:10px}
+</style></head><body>
+<div class="top"><div><h1>Reversal Sniper (5M & 15M)</h1><p class="sub" id="upd">Pivots | OB | Liquidity | Vol Delta | Candles | RSI Div | {{now}} UTC</p></div>
+<button onclick="enableSound()" id="btn">Enable Sound</button></div>
+<div class="wrap"><table><thead><tr><th>Asset</th><th>TF</th><th>Price</th><th>Pivot</th><th>OB</th><th>Liquidity</th><th>Vol Delta</th><th>Candle</th><th>RSI / Div</th><th>Signal</th></tr></thead>
+<tbody id="mb">{% for r in data %}<tr><td><b>{{r.name}}</b></td><td><b>{{r.tf}}</b></td><td>{{r.price}}</td><td class="{{r.pc}}">{{r.piv}}</td><td class="{{r.oc}}">{{r.ob}}</td><td class="{{r.lc}}">{{r.liq}}</td><td>{{r.vd}}</td><td>{{r.cnd}}</td><td class="{{r.rc}}">{{r.rsi}}</td><td><span class="{{r.sig_cls}}">{{r.sig}}</span></td></tr>{% endfor %}</tbody></table></div>
+<h2>Reversal & Early Alert Log</h2>
+<div class="wrap"><table><thead><tr><th>Time (UTC)</th><th>Asset</th><th>TF</th><th>Alert</th><th>Price</th><th>Details</th></tr></thead>
+<tbody id="hb">{% for h in hist %}<tr><td>{{h.t}}</td><td><b>{{h.s}}</b></td><td>{{h.tf}}</td><td><span class="{{h.cls}}">{{h.sig}}</span></td><td>{{h.p}}</td><td>{{h.info}}</td></tr>{% else %}<tr><td colspan="6" style="color:#94a3b8">Scanning 5M & 15M reversal zones...</td></tr>{% endfor %}</tbody></table></div>
+<script>
+let snd=false, cnt={{hist|length}}, audioCtx=null;
+function playSingleBeep(){if(!snd)return;try{if(!audioCtx||audioCtx.state==='closed')audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.setValueAtTime(880,audioCtx.currentTime);g.gain.setValueAtTime(0.3,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.25);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+0.26)}catch(e){}}
+function enableSound(){snd=true;document.getElementById('btn').innerText='Sound Active';document.getElementById('btn').style.color='#4ade80';playSingleBeep();if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{})}
+setInterval(()=>{if(snd&&audioCtx&&audioCtx.state==='suspended')audioCtx.resume()},30000);
+setInterval(async()=>{try{let r=await(await fetch('/api')).json();document.getElementById('upd').innerText='Pivots | OB | Liquidity | Vol Delta | Candles | RSI Div | '+r.now+' UTC';
+document.getElementById('mb').innerHTML=r.data.map(x=>`<tr><td><b>${x.name}</b></td><td><b>${x.tf}</b></td><td>${x.price}</td><td class="${x.pc}">${x.piv}</td><td class="${x.oc}">${x.ob}</td><td class="${x.lc}">${x.liq}</td><td>${x.vd}</td><td>${x.cnd}</td><td class="${x.rc}">${x.rsi}</td><td><span class="${x.sig_cls}">${x.sig}</span></td></tr>`).join('');
+if(r.hist.length>0){if(r.hist.length>cnt)playSingleBeep();cnt=r.hist.length;document.getElementById('hb').innerHTML=r.hist.map(x=>`<tr><td>${x.t}</td><td><b>${x.s}</b></td><td>${x.tf}</td><td><span class="${x.cls}">${x.sig}</span></td><td>${x.p}</td><td>${x.info}</td></tr>`).join('')}}catch(e){}},5000);
+</script></body></html>
