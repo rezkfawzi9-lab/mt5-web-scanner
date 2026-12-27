@@ -81,11 +81,7 @@ def scan():
                     sig, sig_cls = "BUY", "BUY"
                 elif s_pts >= 4 and (s_pin or s_eng or vd <= -30):
                     sig, sig_cls = "SELL", "SELL"
-                elif b_pts == 3 and (near_s1 or bull_ob or sw_l or b_div):
-                    sig, sig_cls = "EARLY BUY", "EARLY_BUY"
-                elif s_pts == 3 and (near_r1 or bear_ob or sw_h or s_div):
-                    sig, sig_cls = "EARLY SELL", "EARLY_SELL"
-                if sig != "WAIT" and f"{name}_{tf}_{df.index[-1]}_{sig}" not in SEEN:
+                if sig in ["BUY", "SELL"] and f"{name}_{tf}_{df.index[-1]}_{sig}" not in SEEN:
                     SEEN.add(f"{name}_{tf}_{df.index[-1]}_{sig}")
                     HISTORY.insert(0, {"t": datetime.now(timezone.utc).strftime("%H:%M:%S"), "s": name, "tf": tf.upper(), "sig": sig, "cls": sig_cls, "p": pr, "info": f"{piv_txt} | {ob_txt} | {liq_txt} | {cnd_txt} | RSI:{rv}"})
                     if len(HISTORY) > 25:
