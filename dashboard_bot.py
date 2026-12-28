@@ -6,7 +6,7 @@ import pandas as pd
 
 app = Flask(__name__)
 SYMBOLS = {"XAUUSD": ["GC=F", "XAUUSD=X", "GLD"], "Brent Oil": ["BZ=F"], "EURUSD": ["EURUSD=X"], "GBPUSD": ["GBPUSD=X"], "BTCUSD": ["BTC-USD"]}
-TIMEFRAMES = ["5m", "15m"]
+TIMEFRAMES = ["5m"]
 HISTORY, SEEN = [], set()
 
 def fetch_df(tk_list, tf):
