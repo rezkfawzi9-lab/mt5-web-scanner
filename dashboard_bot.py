@@ -8,6 +8,7 @@ app = Flask(__name__)
 SYMBOLS = {"XAUUSD": ["GC=F", "XAUUSD=X", "GLD"], "Brent Oil": ["BZ=F"], "EURUSD": ["EURUSD=X"], "GBPUSD": ["GBPUSD=X"], "BTCUSD": ["BTC-USD"]}
 TIMEFRAMES = ["1m", "5m", "15m", "30m", "1h"]
 HISTORY, SEEN = [], set()
+SIG_COUNTER = 0
 
 def fetch_df(tk_list, tf):
     per = "1d" if tf == "1m" else ("5d" if tf in ["5m", "15m"] else "1mo")
@@ -77,6 +78,7 @@ def analyze_one(df, used_tk):
     return {"price": pr, "piv": piv_txt, "pc": piv_cls, "ob": ob_txt, "oc": ob_cls, "liq": liq_txt, "lc": liq_cls, "vd": vd_txt, "cnd": cnd_txt, "rsi": rsi_txt, "rc": rsi_cls, "sig": sig, "sig_cls": sig_cls, "ts": str(df.index[-1]), "rv": rv}
 
 def scan():
+    global SIG_COUNTER
     out = []
     for name, tk_list in SYMBOLS.items():
         best_row = None
@@ -93,7 +95,8 @@ def scan():
                     key = f"{name}_{tf}_{res['ts']}_{res['sig']}"
                     if key not in SEEN:
                         SEEN.add(key)
-                        HISTORY.insert(0, {"t": datetime.now(timezone.utc).strftime("%H:%M:%S"), "s": name, "sig": res["sig"], "cls": res["sig_cls"], "p": res["price"], "info": f"{res['piv']} | {res['ob']} | {res['liq']} | {res['cnd']} | RSI:{res['rv']}"})
+                        SIG_COUNTER += 1
+                        HISTORY.insert(0, {"id": SIG_COUNTER, "t": datetime.now(timezone.utc).strftime("%H:%M:%S"), "s": name, "sig": res["sig"], "cls": res["sig_cls"], "p": res["price"], "info": f"{res['piv']} | {res['ob']} | {res['liq']} | {res['cnd']} | RSI:{res['rv']}"})
                         if len(HISTORY) > 30:
                             HISTORY.pop()
                     break
@@ -108,11 +111,11 @@ def scan():
 
 @app.route("/")
 def home():
-    return render_template("index.html", data=scan(), hist=HISTORY, now=datetime.now(timezone.utc).strftime("%H:%M:%S"))
+    return render_template("index.html", data=scan(), hist=HISTORY, sig_id=SIG_COUNTER, now=datetime.now(timezone.utc).strftime("%H:%M:%S"))
 
 @app.route("/api")
 def api():
-    return jsonify({"data": scan(), "hist": HISTORY, "now": datetime.now(timezone.utc).strftime("%H:%M:%S")})
+    return jsonify({"data": scan(), "hist": HISTORY, "sig_id": SIG_COUNTER, "now": datetime.now(timezone.utc).strftime("%H:%M:%S")})
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
