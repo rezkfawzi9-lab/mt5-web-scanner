@@ -31,7 +31,8 @@ h2{text-align:center;color:#facc15;font-size:17px;margin-bottom:10px}
 <div class="wrap"><table><thead><tr><th>Time (UTC)</th><th>Asset</th><th>Signal</th><th>Entry Price</th><th>Confluence Details</th></tr></thead>
 <tbody id="hb">{% for h in hist %}<tr><td>{{h.t}}</td><td><b>{{h.s}}</b></td><td><span class="{{h.cls}}">{{h.sig}}</span></td><td>{{h.p}}</td><td>{{h.info}}</td></tr>{% else %}<tr><td colspan="5" style="color:#94a3b8">Scanning market for confirmed reversal opportunities...</td></tr>{% endfor %}</tbody></table></div>
 <script>
-let snd=false, cnt={{hist|length}}, audioCtx=null;
+let snd=false, audioCtx=null, lastId={{sig_id}};
+
 function playCarHorn(force){
     if(!snd && !force)return;
     try{
@@ -43,11 +44,11 @@ function playCarHorn(force){
             o.type='sawtooth';
             o.frequency.setValueAtTime(freq, now);
             g.gain.setValueAtTime(0.01, now);
-            g.gain.linearRampToValueAtTime(0.8, now+0.03);
-            g.gain.setValueAtTime(0.8, now+0.55);
-            g.gain.exponentialRampToValueAtTime(0.001, now+0.65);
+            g.gain.linearRampToValueAtTime(0.95, now+0.03);
+            g.gain.setValueAtTime(0.95, now+0.65);
+            g.gain.exponentialRampToValueAtTime(0.001, now+0.75);
             o.connect(g); g.connect(audioCtx.destination);
-            o.start(now); o.stop(now+0.66);
+            o.start(now); o.stop(now+0.76);
         });
     }catch(e){}
 }
@@ -58,8 +59,21 @@ function enableHorn(){
     playCarHorn(true);
     if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(()=>{});
 }
-setInterval(()=>{if(snd&&audioCtx&&audioCtx.state==='suspended')audioCtx.resume()},20000);
-setInterval(async()=>{try{let r=await(await fetch('/api')).json();document.getElementById('upd').innerText='Auto Multi-Timeframe Scan | Updated: '+r.now+' UTC';
-document.getElementById('mb').innerHTML=r.data.map(x=>`<tr><td><b>${x.name}</b></td><td>${x.price}</td><td class="${x.pc}">${x.piv}</td><td class="${x.oc}">${x.ob}</td><td class="${x.lc}">${x.liq}</td><td>${x.vd}</td><td>${x.cnd}</td><td class="${x.rc}">${x.rsi}</td><td><span class="${x.sig_cls}">${x.sig}</span></td></tr>`).join('');
-if(r.hist.length>0){if(r.hist.length>cnt)playCarHorn(false);cnt=r.hist.length;document.getElementById('hb').innerHTML=r.hist.map(x=>`<tr><td>${x.t}</td><td><b>${x.s}</b></td><td><span class="${x.cls}">${x.sig}</span></td><td>${x.p}</td><td>${x.info}</td></tr>`).join('')}}catch(e){}},6000);
+setInterval(()=>{if(snd&&audioCtx&&audioCtx.state==='suspended')audioCtx.resume()},15000);
+setInterval(async()=>{
+    try{
+        let r=await(await fetch('/api')).json();
+        document.getElementById('upd').innerText='Auto Multi-Timeframe Scan | Updated: '+r.now+' UTC';
+        document.getElementById('mb').innerHTML=r.data.map(x=>`<tr><td><b>${x.name}</b></td><td>${x.price}</td><td class="${x.pc}">${x.piv}</td><td class="${x.oc}">${x.ob}</td><td class="${x.lc}">${x.liq}</td><td>${x.vd}</td><td>${x.cnd}</td><td class="${x.rc}">${x.rsi}</td><td><span class="${x.sig_cls}">${x.sig}</span></td></tr>`).join('');
+        
+        if(r.sig_id > lastId){
+            lastId = r.sig_id;
+            playCarHorn(false);
+        }
+
+        if(r.hist.length>0){
+            document.getElementById('hb').innerHTML=r.hist.map(x=>`<tr><td>${x.t}</td><td><b>${x.s}</b></td><td><span class="${x.cls}">${x.sig}</span></td><td>${x.p}</td><td>${x.info}</td></tr>`).join('');
+        }
+    }catch(e){}
+},5000);
 </script></body></html>
