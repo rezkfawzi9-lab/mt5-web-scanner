@@ -11,7 +11,7 @@ HISTORY, SEEN = [], set()
 SIG_COUNTER = 0
 
 def fetch_df(tk_list, tf):
-    per = "5d" if tf in ["15m"] else ("1mo" if tf in ["1h"] else "3mo")
+    per = "5d" if tf == "15m" else ("1mo" if tf == "1h" else "3mo")
     inv = "1h" if tf == "4h" else tf
     for tk in tk_list:
         try:
