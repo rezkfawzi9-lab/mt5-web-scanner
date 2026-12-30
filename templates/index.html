@@ -1,16 +1,16 @@
 <!DOCTYPE html>
 <html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Reversal Sniper Scanner</title>
+<title>Instant Order Block Scanner</title>
 <style>
 body{font-family:Arial,sans-serif;background:#0f172a;color:#f8fafc;padding:15px;margin:0}
-.top{max-width:1200px;margin:0 auto 15px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.top{max-width:1100px;margin:0 auto 15px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
 h1{color:#38bdf8;margin:0;font-size:20px} .sub{color:#94a3b8;font-size:12px;margin:3px 0 0}
 .btns{display:flex;gap:8px}
 button{background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:bold}
 .test-btn{color:#facc15;border-color:#facc15}
-.wrap{overflow-x:auto;max-width:1200px;margin:0 auto 20px;border-radius:8px}
+.wrap{overflow-x:auto;max-width:1100px;margin:0 auto 20px;border-radius:8px}
 table{width:100%;border-collapse:collapse;background:#1e293b}
-th,td{padding:11px 8px;text-align:center;border-bottom:1px solid #334155;font-size:13px}
+th,td{padding:12px 8px;text-align:center;border-bottom:1px solid #334155;font-size:13px}
 th{background:#0284c7;color:#fff}
 .BUY{background:#16a34a;color:#fff;padding:4px 12px;border-radius:5px;font-weight:bold}
 .SELL{background:#dc2626;color:#fff;padding:4px 12px;border-radius:5px;font-weight:bold}
@@ -19,17 +19,17 @@ th{background:#0284c7;color:#fff}
 h2{text-align:center;color:#facc15;font-size:17px;margin-bottom:10px}
 </style></head><body>
 <div class="top">
-    <div><h1>Reversal Sniper Scanner</h1><p class="sub" id="upd">Auto Multi-Timeframe Scan | Updated: {{now}} UTC</p></div>
+    <div><h1>Instant Order Block Scanner</h1><p class="sub" id="upd">Live Order Block Detection | Updated: {{now}} UTC</p></div>
     <div class="btns">
         <button onclick="enableHorn()" id="btn">Activate Car Horn</button>
         <button onclick="playCarHorn(true)" class="test-btn">Test Horn</button>
     </div>
 </div>
-<div class="wrap"><table><thead><tr><th>Asset</th><th>Price</th><th>Pivot</th><th>OB</th><th>Liquidity</th><th>Vol Delta</th><th>Candle</th><th>RSI / Div</th><th>Signal</th></tr></thead>
-<tbody id="mb">{% for r in data %}<tr><td><b>{{r.name}}</b></td><td>{{r.price}}</td><td class="{{r.pc}}">{{r.piv}}</td><td class="{{r.oc}}">{{r.ob}}</td><td class="{{r.lc}}">{{r.liq}}</td><td>{{r.vd}}</td><td>{{r.cnd}}</td><td class="{{r.rc}}">{{r.rsi}}</td><td><span class="{{r.sig_cls}}">{{r.sig}}</span></td></tr>{% endfor %}</tbody></table></div>
-<h2>Confirmed Reversal Signals Log</h2>
-<div class="wrap"><table><thead><tr><th>Time (UTC)</th><th>Asset</th><th>Signal</th><th>Entry Price</th><th>Confluence Details</th></tr></thead>
-<tbody id="hb">{% for h in hist %}<tr><td>{{h.t}}</td><td><b>{{h.s}}</b></td><td><span class="{{h.cls}}">{{h.sig}}</span></td><td>{{h.p}}</td><td>{{h.info}}</td></tr>{% else %}<tr><td colspan="5" style="color:#94a3b8">Scanning market for confirmed reversal opportunities...</td></tr>{% endfor %}</tbody></table></div>
+<div class="wrap"><table><thead><tr><th>Asset</th><th>Live Price</th><th>Order Block Status</th><th>OB Zone</th><th>Impulse</th><th>Signal</th></tr></thead>
+<tbody id="mb">{% for r in data %}<tr><td><b>{{r.name}}</b></td><td>{{r.price}}</td><td class="{{r.ob_cls}}">{{r.ob_type}}</td><td>{{r.zone}}</td><td>{{r.impulse}}</td><td><span class="{{r.sig_cls}}">{{r.sig}}</span></td></tr>{% endfor %}</tbody></table></div>
+<h2>Confirmed Order Block Signals Log</h2>
+<div class="wrap"><table><thead><tr><th>Time (UTC)</th><th>Asset</th><th>Signal</th><th>Entry Price</th><th>Order Block Details</th></tr></thead>
+<tbody id="hb">{% for h in hist %}<tr><td>{{h.t}}</td><td><b>{{h.s}}</b></td><td><span class="{{h.cls}}">{{h.sig}}</span></td><td>{{h.p}}</td><td>{{h.info}}</td></tr>{% else %}<tr><td colspan="5" style="color:#94a3b8">Scanning for fresh Order Blocks...</td></tr>{% endfor %}</tbody></table></div>
 <script>
 let snd=false, audioCtx=null, lastId={{sig_id}};
 
@@ -63,8 +63,8 @@ setInterval(()=>{if(snd&&audioCtx&&audioCtx.state==='suspended')audioCtx.resume(
 setInterval(async()=>{
     try{
         let r=await(await fetch('/api')).json();
-        document.getElementById('upd').innerText='Auto Multi-Timeframe Scan | Updated: '+r.now+' UTC';
-        document.getElementById('mb').innerHTML=r.data.map(x=>`<tr><td><b>${x.name}</b></td><td>${x.price}</td><td class="${x.pc}">${x.piv}</td><td class="${x.oc}">${x.ob}</td><td class="${x.lc}">${x.liq}</td><td>${x.vd}</td><td>${x.cnd}</td><td class="${x.rc}">${x.rsi}</td><td><span class="${x.sig_cls}">${x.sig}</span></td></tr>`).join('');
+        document.getElementById('upd').innerText='Live Order Block Detection | Updated: '+r.now+' UTC';
+        document.getElementById('mb').innerHTML=r.data.map(x=>`<tr><td><b>${x.name}</b></td><td>${x.price}</td><td class="${x.ob_cls}">${x.ob_type}</td><td>${x.zone}</td><td>${x.impulse}</td><td><span class="${x.sig_cls}">${x.sig}</span></td></tr>`).join('');
         
         if(r.sig_id > lastId){
             lastId = r.sig_id;
