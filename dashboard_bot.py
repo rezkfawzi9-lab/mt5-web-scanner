@@ -6,12 +6,12 @@ import pandas as pd
 
 app = Flask(__name__)
 SYMBOLS = {"XAUUSD": ["GC=F", "XAUUSD=X", "GLD"], "Brent Oil": ["BZ=F"], "EURUSD": ["EURUSD=X"], "GBPUSD": ["GBPUSD=X"], "BTCUSD": ["BTC-USD"]}
-TIMEFRAMES = ["5m", "15m", "30m", "1h", "4h"]
+TIMEFRAMES = ["15m", "1h", "4h"]
 HISTORY, SEEN = [], set()
 SIG_COUNTER = 0
 
 def fetch_df(tk_list, tf):
-    per = "5d" if tf in ["5m", "15m"] else ("1mo" if tf in ["30m", "1h"] else "3mo")
+    per = "5d" if tf in ["15m"] else ("1mo" if tf in ["1h"] else "3mo")
     inv = "1h" if tf == "4h" else tf
     for tk in tk_list:
         try:
