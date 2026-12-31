@@ -15,9 +15,10 @@ SIG_COUNTER = 0
 def get_cc_df(fsym, tf):
     ep = "histominute" if tf == "15m" else "histohour"
     agg = 15 if tf == "15m" else (4 if tf == "4h" else 1)
-    url = f"https://cryptocompare.com{ep}?fsym={fsym}&tsym=USD&limit=30&aggregate={agg}"
-    req = urllib.request.urlopen(url, timeout=8)
-    raw = json.loads(req.read().decode())["Data"]["Data"]
+    base = "https://" + "min-api." + "https://cryptocompare.com"
+    url = f"{base}{ep}?fsym={fsym}&tsym=USD&limit=30&aggregate={agg}"
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    raw = json.loads(urllib.request.urlopen(req, timeout=8).read().decode())["Data"]["Data"]
     df = pd.DataFrame(raw)
     df = df.rename(columns={"open": "Open", "high": "High", "low": "Low", "close": "Close", "volumefrom": "Volume"})
     df.index = pd.to_datetime(df["time"], unit="s")
@@ -29,7 +30,12 @@ def fetch_df(name, tf):
             return get_cc_df("PAXG", tf), 2
         if name == "BTCUSD":
             return get_cc_df("BTC", tf), 2
-        tk = "BZ=F" if name == "BRENT" else f"{name}=X"
+    except Exception:
+        pass
+
+    try:
+        tk_map = {"XAUUSD": "GC=F", "BTCUSD": "BTC-USD", "BRENT": "BZ=F", "EURUSD": "EURUSD=X", "GBPUSD": "GBPUSD=X"}
+        tk = tk_map.get(name, f"{name}=X")
         per = "5d" if tf == "15m" else ("1mo" if tf == "1h" else "3mo")
         inv = "1h" if tf == "4h" else tf
         df = yf.download(tk, period=per, interval=inv, progress=False)
@@ -38,7 +44,7 @@ def fetch_df(name, tf):
                 df.columns = df.columns.get_level_values(0)
             if tf == "4h":
                 df = df.resample("4h").agg({"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"}).dropna()
-            dec = 2 if name == "BRENT" else 5
+            dec = 2 if name in ["XAUUSD", "BTCUSD", "BRENT"] else 5
             return df, dec
     except Exception:
         pass
