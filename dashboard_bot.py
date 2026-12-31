@@ -12,22 +12,23 @@ TIMEFRAMES = ["15m", "1h", "4h"]
 HISTORY, SEEN = [], set()
 SIG_COUNTER = 0
 
-def get_binance_df(symbol, tf):
-    url = f"https://binance.com{symbol}&interval={tf}&limit=30"
-    req = urllib.request.urlopen(url, timeout=6)
-    raw = json.loads(req.read().decode())
-    df = pd.DataFrame(raw, columns=["ts","Open","High","Low","Close","Volume","ct","qv","nt","tb","tq","ig"])
-    for c in ["Open", "High", "Low", "Close", "Volume"]:
-        df[c] = df[c].astype(float)
-    df.index = pd.to_datetime(df["ts"], unit="ms")
+def get_cc_df(fsym, tf):
+    ep = "histominute" if tf == "15m" else "histohour"
+    agg = 15 if tf == "15m" else (4 if tf == "4h" else 1)
+    url = f"https://cryptocompare.com{ep}?fsym={fsym}&tsym=USD&limit=30&aggregate={agg}"
+    req = urllib.request.urlopen(url, timeout=8)
+    raw = json.loads(req.read().decode())["Data"]["Data"]
+    df = pd.DataFrame(raw)
+    df = df.rename(columns={"open": "Open", "high": "High", "low": "Low", "close": "Close", "volumefrom": "Volume"})
+    df.index = pd.to_datetime(df["time"], unit="s")
     return df
 
 def fetch_df(name, tf):
     try:
         if name == "XAUUSD":
-            return get_binance_df("PAXGUSDT", tf), 2
+            return get_cc_df("PAXG", tf), 2
         if name == "BTCUSD":
-            return get_binance_df("BTCUSDT", tf), 2
+            return get_cc_df("BTC", tf), 2
         tk = "BZ=F" if name == "BRENT" else f"{name}=X"
         per = "5d" if tf == "15m" else ("1mo" if tf == "1h" else "3mo")
         inv = "1h" if tf == "4h" else tf
@@ -36,7 +37,7 @@ def fetch_df(name, tf):
             if isinstance(df.columns, pd.MultiIndex):
                 df.columns = df.columns.get_level_values(0)
             if tf == "4h":
-                df = df.resample("4h").agg({"Open":"first","High":"max","Low":"min","Close":"last","Volume":"sum"}).dropna()
+                df = df.resample("4h").agg({"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"}).dropna()
             dec = 2 if name == "BRENT" else 5
             return df, dec
     except Exception:
